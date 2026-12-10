@@ -1,0 +1,28 @@
+# Condor submit file
+
+# container with conda environment
+container_image = osdf:///PATH/HISAT_3N.sif
+
+# Executable and arguments
+executable = HISAT_Align.sh
+#arguments = $(base_id)
+
+# List files that need to be transferred to the job
+transfer_input_files = $(base_id)_R1_001_val_1.fq.gz, $(base_id)_R2_001_val_2.fq.gz, GCF_016920845.1_GAculeatus_UGA_version5_genomic.fa, HISAT_genome.tar.gz
+
+transfer_output_files = $(base_id)_HISAT.bam
+
+transfer_output_remaps = "$(base_id)_HISAT.bam = osdf:///PATH/$(base_id)_HISAT.bam"
+
+# Track job info. Want a log file for all jobs together, while you want an output and error log for each job submitted. Easily tracks the whole job with condo
+log = /home/logs/HISAT_Align.log
+output = /home/logs/HISAT_Align_$(base_id).out
+error = /home/logs/HISAT_Align_$(base_id).err
+
+# Resources requests
+request_cpus = 8
+request_memory = 100GB
+request_disk = 200GB
+
+# Tell HTCondor to run our jobs
+queue base_id from samples.txt
