@@ -1,8 +1,5 @@
 ### Figure 5
 
-
-# Figure 4
-
 library(methylKit)
 
 
