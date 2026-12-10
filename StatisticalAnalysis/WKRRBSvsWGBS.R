@@ -1,7 +1,5 @@
 ### Assess overlapping CpG sites between sequencing methods
 
-# Figures 5 & 6
-
 # load packages
 {
 library(methylKit)
@@ -23,9 +21,9 @@ library(readxl)
 
 
 
-#### Min Depth 5x
+#### Min Depth 8x
 
-setwd("/MethylDackel/Stickle/NoSNPFilters")
+setwd("/home/ekerns/MethylMethods/MethylDackel/Stickle/NoSNPFilters")
 {
 # import samples
 WGBSfile.list=list("WGBS_CG_22_WK_002_CpG.methylKit", "WGBS_CG_22_WK_003_CpG.methylKit", "CG_22_WK_002_CpG.methylKit", "CG_22_WK_003_CpG.methylKit")
@@ -36,10 +34,10 @@ WGBSvsRRBS=methRead(WGBSfile.list,
                     assembly="StickleGeneAnnotations",
                     treatment=c(1,1,2,2),
                     context="CpG",
-                    mincov = 5
+                    mincov = 8
 )
 
-WGBSvsRRBS=filterByCoverage(WGBSvsRRBS,lo.count=5,lo.perc=NULL,
+WGBSvsRRBS=filterByCoverage(WGBSvsRRBS,lo.count=8,lo.perc=NULL,
                             hi.count=NULL,hi.perc=99.9)
 }
 
@@ -55,10 +53,10 @@ WGBS_CG_WK_003$WGBS_PercMeth <- ((WGBS_CG_WK_003$numCs/WGBS_CG_WK_003$coverage)*
 RRBS_CG_WK_002$RRBS_PercMeth <- ((RRBS_CG_WK_002$numCs/RRBS_CG_WK_002$coverage)*100)
 RRBS_CG_WK_003$RRBS_PercMeth <- ((RRBS_CG_WK_003$numCs/RRBS_CG_WK_003$coverage)*100)
 
-WGBS_CG_WK_002 <- methylKit::getData(WGBS_CG_WK_002)
-WGBS_CG_WK_003 <- methylKit::getData(WGBS_CG_WK_003)
-RRBS_CG_WK_002 <- methylKit::getData(RRBS_CG_WK_002)
-RRBS_CG_WK_003 <- methylKit::getData(RRBS_CG_WK_003)
+WGBS_CG_WK_002 <- getData(WGBS_CG_WK_002)
+WGBS_CG_WK_003 <- getData(WGBS_CG_WK_003)
+RRBS_CG_WK_002 <- getData(RRBS_CG_WK_002)
+RRBS_CG_WK_003 <- getData(RRBS_CG_WK_003)
 
 
 ## Overlapping CpG sites on biological replicates with RRBS and WGBS -------
@@ -66,11 +64,11 @@ RRBS_CG_WK_003 <- methylKit::getData(RRBS_CG_WK_003)
 
 WKWGBS_merged <- merge(WGBS_CG_WK_002, WGBS_CG_WK_003, by = "chr")
 nrow(WKWGBS_merged)
-# 13,937,683 CpG sites
+# 4,661,508 CpG sites
 
 WKRRBS_merged <- merge(RRBS_CG_WK_002, RRBS_CG_WK_003, by = "chr")
 nrow(WKRRBS_merged)
-# 386,965 CpG sites
+# 145,728 CpG sites
 
 WKWGBS_merged$MeanMeth <- rowMeans(WKWGBS_merged[, c("WGBS_PercMeth.x", "WGBS_PercMeth.y")], na.rm = TRUE)
 
@@ -82,13 +80,13 @@ WKRRBS_merged$MeanMeth <- rowMeans(WKRRBS_merged[, c("RRBS_PercMeth.x", "RRBS_Pe
 WK_002_merged <- merge(WGBS_CG_WK_002, RRBS_CG_WK_002, by = "chr")
 hist(WK_002_merged$WGBS_PercMeth)
 hist(WK_002_merged$RRBS_PercMeth)
-nrow(WK_002_merged) # 542,910
+nrow(WK_002_merged) # 145,368
 
 
 WK_003_merged <- merge(WGBS_CG_WK_003, RRBS_CG_WK_003, by = "chr")
 hist(WK_003_merged$WGBS_PercMeth)
 hist(WK_003_merged$RRBS_PercMeth)
-nrow(WK_003_merged) # 399,648
+nrow(WK_003_merged) # 100,296
 
 }
   
@@ -101,7 +99,6 @@ WK_003_merged$SampleID <- "WK_03"
 
 AllWK <- rbind(WK_002_merged, WK_003_merged)
 
-# Need to create AllWT from WTRRBSvsWGBS.R script before running this 
 All <- rbind(AllWK, AllWT)
 
 ggplot(AllWK, aes(x=coverage.x, y=Diff)) +
@@ -120,42 +117,6 @@ ggplot(data = AllWK, aes(x = Diff, color = SampleID)) +
   theme(legend.position = "none") +
   labs(x = "Difference in Percent Methylation per Base", y = "Frequency")
 
-
-
-WK_002_sites <- WK_002_merged %>%
-  mutate(WGBS_bin = cut(WGBS_PercMeth, breaks = 10),
-         RRBS_bin = cut(RRBS_PercMeth, breaks = 10)) %>%
-  group_by(WGBS_bin, RRBS_bin) %>%
-  summarise(mean_diff = WGBS_PercMeth - RRBS_PercMeth, n_sites = n(), .groups = "drop")
-
-
-ggplot(WK_002_sites, aes(x = WGBS_bin, y = RRBS_bin, fill = mean_diff)) +
-  geom_point(aes(size = n_sites), 
-             shape = 21, color = "black") + 
-  scale_fill_gradient2(low = "deepskyblue3", mid = "lightgrey", high = "yellow2", midpoint = 0, name = "Methylation\nDifference") +
-  scale_size_continuous(range = c(2, 15), name = "Number of\nSites") +
-  labs(title = "WK_002", x = "WGBS (% Methylation Per Base)", y = "RRBS (% Methylation per Base)") +
-  theme_classic() +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1), legend.position = "bottom")
-
-ggplot(WK_002_merged, aes(x=WGBS_PercMeth, y=RRBS_PercMeth)) +
-  geom_point()
-
-WK_002_sites <- WK_002_merged %>%
-  mutate(WGBS_bin = cut(WGBS_PercMeth, breaks = 10),
-         RRBS_bin = cut(RRBS_PercMeth, breaks = 10)) %>%
-  group_by(WGBS_bin, RRBS_bin) %>%
-  summarise(mean_diff = WGBS_PercMeth - RRBS_PercMeth, n_sites = n(), .groups = "drop")
-
-
-ggplot(WK_002_sites, aes(x = WGBS_bin, y = RRBS_bin, fill = mean_diff)) +
-  geom_point(aes(size = n_sites), 
-             shape = 21, color = "black") + 
-  scale_fill_gradient2(low = "deepskyblue3", mid = "lightgrey", high = "yellow2", midpoint = 0, name = "Methylation\nDifference") +
-  scale_size_continuous(range = c(2, 15), name = "Number of\nSites") +
-  labs(title = "WK_002", x = "WGBS (% Methylation Per Base)", y = "RRBS (% Methylation per Base)") +
-  theme_classic() +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1), legend.position = "bottom")
   
 # Percent Methylation histograms ------------------------------------------
   
@@ -163,31 +124,8 @@ ggplot(WK_002_sites, aes(x = WGBS_bin, y = RRBS_bin, fill = mean_diff)) +
 ## Overlapping sites -------------------------------------------------------
   
 ### Biological replicates ---------------------------------------------------
-
-WGBS_binned <- WKWGBS_merged %>%
-  mutate(bin = floor(MeanMeth / 5) * 5) %>%
-  count(bin) %>%
-  mutate(fill_group = case_when(
-    bin < 15  ~ "<15%",
-    bin >= 85 ~ ">85%",
-    TRUE      ~ "15-85%"
-  ))
   
-WK_WGBS <- ggplot(WGBS_binned) +
-  geom_col(aes(x = bin + 2.5, y = n, fill = fill_group),
-           alpha = .8, color = "black", width = 5) +
-  scale_fill_manual(values = c("<15%" = "pink", "15-85%" = "lightgreen", ">85%" = "lightblue")) +
-  theme_classic() +
-  theme(text = element_text(size = 14),
-        axis.title.x = element_text(size = 14, face = "bold", colour = "black"),
-        axis.title.y = element_text(size = 14, face = "bold", colour = "black"),
-        legend.position = "none") +
-  ylab("Frequency") +
-  xlab("") +
-  annotate("text", x = -Inf, y = Inf, label = "A", hjust = -.5, vjust = 1, size = 5, fontface = "bold")
-WK_WGBS
-
-
+  
 WK_WGBS <- ggplot(WKWGBS_merged)+
     geom_histogram(aes(x = MeanMeth),fill = "skyblue", alpha = .8, color = "black", binwidth = 5)+
     #geom_histogram(aes(x = RRBS_PercMeth, fill = "RRBS"), color = "black", alpha = .8)+
@@ -213,7 +151,7 @@ WK_RRBS
 
 WK_WGBS + WK_RRBS + plot_layout(ncol = 1)
   
-### Technical Replicates, Figure 5 ---------------------------------------------
+### Technical Replicates ---------------------------------------------
   
   
 WK2_WGBS <- ggplot(WGBS_CG_WK_002)+
@@ -221,7 +159,7 @@ WK2_WGBS <- ggplot(WGBS_CG_WK_002)+
     theme_classic() +
   theme(text = element_text(size = 14), axis.title.x = element_text(size=14, face="bold", colour = "black"), axis.title.y = element_text(size=14, face="bold", colour = "black"))+
   ylab("Frequency")+
-  xlab("") +
+  xlab("Percent Methylation per Base") +
   annotate("text", x = -Inf, y = Inf, label = "A", hjust = -.5, vjust = 1, size = 5, fontface = "bold")
 WK2_WGBS
   
@@ -256,22 +194,31 @@ WK3_RRBS
   
 WK2_WGBS + WK2_RRBS + WK3_WGBS + WK3_RRBS + plot_layout(ncol = 2)
   
-  
+WK2_WGBS + WK2_RRBS
+
+
 ## Unique CpG Sites --------------------------------------------------------
   
 {
   colnames(RRBS_CG_WK_002)[8] <- "PercMeth"
   colnames(WGBS_CG_WK_002)[8] <- "PercMeth"
   WK2RRBS_Diff <- dplyr::setdiff(RRBS_CG_WK_002,WGBS_CG_WK_002)
-    # 1,245,354 CpG sites  unique to RRBS
+  nrow(WK2RRBS_Diff)
+    # 318,929 CpG sites  unique to RRBS
     
   WK2WGBS_Diff <- dplyr::setdiff(WGBS_CG_WK_002,RRBS_CG_WK_002)
-    # 18,345,686 CpG sites Unique to WGBS
+  nrow(WK2WGBS_Diff)
+    # 9,917,287 CpG sites Unique to WGBS
     
   colnames(RRBS_CG_WK_003)[8] <- "PercMeth"
   colnames(WGBS_CG_WK_003)[8] <- "PercMeth"
   WK3RRBS_Diff <- dplyr::setdiff(RRBS_CG_WK_003,WGBS_CG_WK_003)
+  nrow(WK3RRBS_Diff)
+  # 251,248 CpGs Unique to RRBS
+  
   WK3WGBS_Diff <- dplyr::setdiff(WGBS_CG_WK_003,RRBS_CG_WK_003)
+  nrow(WK3WGBS_Diff) 
+  # 9,530,413 CpGs Unique to WGBS
   }
   
 RRBS <- ggplot(WK2RRBS_Diff)+
@@ -341,58 +288,42 @@ WK3_RRBS + RRBS4 + WK3_WGBS + WGBS4 + plot_layout(ncol = 2)
 ## Format data -------------------------------------------------------------
   
   {
-    WK_002_merged$start <- WK_002_merged$chr
-    WK_002_merged$end <- WK_002_merged$chr
-    WK_002_merged$start <- sub("^chr[^.]+\\.", "", WK_002_merged$start)
-    WK_002_merged$end <- sub("^chr[^.]+\\.", "", WK_002_merged$end)
-    WK_002_merged$chr <- sub("\\..*", "", WK_002_merged$chr)
+    colnames(WK_002_merged)[2] <- "start"
+    colnames(WK_002_merged)[3] <- "end"
+    WK_002_merged$chr <- sub("^([^.]+\\.[^.]+)\\..*", "\\1", WK_002_merged$chr)
     head(WK_002_merged)
     WK_002_merged$start <- as.numeric(WK_002_merged$start)
     WK_002_merged$end <- as.numeric(WK_002_merged$end)
     
-    WK2RRBS_Diff$start <- WK2RRBS_Diff$chr
-    WK2RRBS_Diff$end <- WK2RRBS_Diff$chr
-    WK2RRBS_Diff$start <- sub("^chr[^.]+\\.", "", WK2RRBS_Diff$start)
-    WK2RRBS_Diff$end <- sub("^chr[^.]+\\.", "", WK2RRBS_Diff$end)
-    WK2RRBS_Diff$chr <- sub("\\..*", "", WK2RRBS_Diff$chr)
+
+    WK2RRBS_Diff$chr <- sub("^([^.]+\\.[^.]+)\\..*", "\\1", WK2RRBS_Diff$chr)
     head(WK2RRBS_Diff)
     WK2RRBS_Diff$start <- as.numeric(WK2RRBS_Diff$start)
     WK2RRBS_Diff$end <- as.numeric(WK2RRBS_Diff$end)
     
-    WK2WGBS_Diff$start <- WK2WGBS_Diff$chr
-    WK2WGBS_Diff$end <- WK2WGBS_Diff$chr
-    WK2WGBS_Diff$start <- sub("^chr[^.]+\\.", "", WK2WGBS_Diff$start)
-    WK2WGBS_Diff$end <- sub("^chr[^.]+\\.", "", WK2WGBS_Diff$end)
-    WK2WGBS_Diff$chr <- sub("\\..*", "", WK2WGBS_Diff$chr)
+    
+    WK2WGBS_Diff$chr <- sub("^([^.]+\\.[^.]+)\\..*", "\\1", WK2WGBS_Diff$chr)
     head(WK2WGBS_Diff)
     WK2WGBS_Diff$start <- as.numeric(WK2WGBS_Diff$start)
     WK2WGBS_Diff$end <- as.numeric(WK2WGBS_Diff$end)
     
-    WK_003_merged$start <- WK_003_merged$chr
-    WK_003_merged$end <- WK_003_merged$chr
-    WK_003_merged$start <- sub("^chr[^.]+\\.", "", WK_003_merged$start)
-    WK_003_merged$end <- sub("^chr[^.]+\\.", "", WK_003_merged$end)
-    WK_003_merged$chr <- sub("\\..*", "", WK_003_merged$chr)
+    colnames(WK_003_merged)[2] <- "start"
+    colnames(WK_003_merged)[3] <- "end"
+    WK_003_merged$chr <- sub("^([^.]+\\.[^.]+)\\..*", "\\1", WK_003_merged$chr)
     head(WK_003_merged)
     WK_003_merged$start <- as.numeric(WK_003_merged$start)
     WK_003_merged$end <- as.numeric(WK_003_merged$end)
     sum(is.na(WK_003_merged))
     
-    WK3RRBS_Diff$start <- WK3RRBS_Diff$chr
-    WK3RRBS_Diff$end <- WK3RRBS_Diff$chr
-    WK3RRBS_Diff$start <- sub("^chr[^.]+\\.", "", WK3RRBS_Diff$start)
-    WK3RRBS_Diff$end <- sub("^chr[^.]+\\.", "", WK3RRBS_Diff$end)
-    WK3RRBS_Diff$chr <- sub("\\..*", "", WK3RRBS_Diff$chr)
+    
+    WK3RRBS_Diff$chr <- sub("^([^.]+\\.[^.]+)\\..*", "\\1", WK3RRBS_Diff$chr)
     head(WK3RRBS_Diff)
     WK3RRBS_Diff$start <- as.numeric(WK3RRBS_Diff$start)
     WK3RRBS_Diff$end <- as.numeric(WK3RRBS_Diff$end)
     sum(is.na(WK3RRBS_Diff))
     
-    WK3WGBS_Diff$start <- WK3WGBS_Diff$chr
-    WK3WGBS_Diff$end <- WK3WGBS_Diff$chr
-    WK3WGBS_Diff$start <- sub("^chr[^.]+\\.", "", WK3WGBS_Diff$start)
-    WK3WGBS_Diff$end <- sub("^chr[^.]+\\.", "", WK3WGBS_Diff$end)
-    WK3WGBS_Diff$chr <- sub("\\..*", "", WK3WGBS_Diff$chr)
+   
+    WK3WGBS_Diff$chr <- sub("^([^.]+\\.[^.]+)\\..*", "\\1", WK3WGBS_Diff$chr)
     head(WK3WGBS_Diff)
     WK3WGBS_Diff$start <- as.numeric(WK3WGBS_Diff$start)
     WK3WGBS_Diff$end <- as.numeric(WK3WGBS_Diff$end)
@@ -432,7 +363,7 @@ WK3_RRBS + RRBS4 + WK3_WGBS + WGBS4 + plot_layout(ncol = 2)
     # convert to a GRanges object
     WK_003_merged_GR <- GRanges(
       seqnames = WK_003_merged$chr,
-      ranges = IRanges(start = WK_003_merged$start.x, end = WK_003_merged$end.x),
+      ranges = IRanges(start = WK_003_merged$start, end = WK_003_merged$end),
       strand = "*"
     )
     head(WK_003_merged_GR)
@@ -461,29 +392,33 @@ WK3_RRBS + RRBS4 + WK3_WGBS + WGBS4 + plot_layout(ncol = 2)
 ## CpG Islands -------------------------------------------------------------
   
   
-# Import CpG Islands based on reference genome. TaJoCGI used on the reference genome to create CpG island bed file
-CpGI_anot <- cpg_anot <- readFeatureFlank("/stickle_CGI.bed", feature.flank.name = c("CpGi", "shores"), flank=2000)
+# Import CpG Islands based on reference genome
+CpGI_anot <- readFeatureFlank("/home/ekerns/GCF_016920845.1_GAculeatus_UGA_version5_CGI.bed", feature.flank.name = c("CpGi", "shores"), flank=2000)
 head(CpGI_anot)
-
-# Proportion of the genome within CpG islands
+  
+# Extract just the CpG islands
 cpgi <- CpGI_anot@listData[["CpGi"]]
 cpgi_bases <- sum(IRanges::width(GenomicRanges::reduce(cpgi)))
+
 genome_size <- 	446.6e6
+
 proportion_cpgi <- cpgi_bases / genome_size
-proportion_cpgi #0.08543999
-  
+
+proportion_cpgi #0.08541775
+
 # RRBS and WGBS merged sites
 WK_002_merged_CpGI <- annotateWithFeatureFlank(as(WK_002_merged_GR,"GRanges"), feature = CpGI_anot$CpGi, flank = CpGI_anot$shores, feature.name = "CpGi", flank.name = "shores")
 WK_002_merged_CpGI
-# Rows in target set: 1000272
-# 
+# summary of target set annotation with feature annotation:
+# Rows in target set: 145368
+# ----------------------------
 #   percentage of target elements overlapping with features:
 #   CpGi shores  other 
-# 44.07  21.09  34.84 
+# 48.92  18.98  32.10 
 # 
 # percentage of feature elements overlapping with target:
 #   CpGi shores 
-# 47.41  33.76
+# 14.67   8.74 
   
 plotTargetAnnotation(WK_002_merged_CpGI, main = "RRBS & WGBS Merged")
   
@@ -491,30 +426,32 @@ plotTargetAnnotation(WK_002_merged_CpGI, main = "RRBS & WGBS Merged")
 # RRBS only sites
 WK2RRBS_Diff_CpGI <- annotateWithFeatureFlank(as(WK2RRBS_Diff_GR,"GRanges"), feature = CpGI_anot$CpGi, flank = CpGI_anot$shores, feature.name = "CpGi", flank.name = "shores")
 WK2RRBS_Diff_CpGI
-# Rows in target set: 1438344
-# 
+# summary of target set annotation with feature annotation:
+# Rows in target set: 318929
+# ----------------------------
 #   percentage of target elements overlapping with features:
 #   CpGi shores  other 
-# 47.25  20.43  32.32 
+# 51.17  18.94  29.89 
 # 
 # percentage of feature elements overlapping with target:
 #   CpGi shores 
-# 56.11  37.92
+# 26.21  15.43 
   
 plotTargetAnnotation(WK2RRBS_Diff_CpGI, main = "Unique to RRBS")
   
 # WGBS only sites
 WK2WGBS_Diff_CpGI <- annotateWithFeatureFlank(as(WK2WGBS_Diff_GR,"GRanges"), feature = CpGI_anot$CpGi, flank = CpGI_anot$shores, feature.name = "CpGi", flank.name = "shores")
 WK2WGBS_Diff_CpGI
-# Rows in target set: 19152179
-# 
+# summary of target set annotation with feature annotation:
+# Rows in target set: 9917287
+# ----------------------------
 #   percentage of target elements overlapping with features:
 #   CpGi shores  other 
-# 14.41  26.89  58.69 
+# 11.76  26.62  61.61 
 # 
 # percentage of feature elements overlapping with target:
 #   CpGi shores 
-# 95.76  97.30
+# 86.07  92.98 
   
 plotTargetAnnotation(WK2WGBS_Diff_CpGI, main = "Unique to WGBS")
   
@@ -522,45 +459,48 @@ plotTargetAnnotation(WK2WGBS_Diff_CpGI, main = "Unique to WGBS")
 # RRBS and WGBS merged sites
 WK_003_merged_CpGI <- annotateWithFeatureFlank(as(WK_003_merged_GR,"GRanges"), feature = CpGI_anot$CpGi, flank = CpGI_anot$shores, feature.name = "CpGi", flank.name = "shores")
 WK_003_merged_CpGI
-# Rows in target set: 752438
-# 
+#summary of target set annotation with feature annotation:
+# Rows in target set: 100296
+# ----------------------------
 #   percentage of target elements overlapping with features:
 #   CpGi shores  other 
-# 47.08  20.15  32.77 
+# 52.09  18.41  29.50 
 # 
 # percentage of feature elements overlapping with target:
 #   CpGi shores 
-# 41.49  27.93 
+# 12.19   6.19 
   
 plotTargetAnnotation(WK_002_merged_CpGI, main = "RRBS & WGBS Merged")
   
 # RRBS only sites
 WK3RRBS_Diff_CpGI <- annotateWithFeatureFlank(as(WK3RRBS_Diff_GR,"GRanges"), feature = CpGI_anot$CpGi, flank = CpGI_anot$shores, feature.name = "CpGi", flank.name = "shores")
 WK3RRBS_Diff_CpGI
-# Rows in target set: 1124674
-# 
+# summary of target set annotation with feature annotation:
+# Rows in target set: 251248
+# ----------------------------
 #   percentage of target elements overlapping with features:
 #   CpGi shores  other 
-# 50.96  19.34  29.71 
+# 57.17  17.13  25.69 
 # 
 # percentage of feature elements overlapping with target:
 #   CpGi shores 
-# 50.46  32.05 
+# 22.63  11.69 
   
 plotTargetAnnotation(WK3RRBS_Diff_CpGI, main = "Unique to RRBS")
   
 # WGBS only sites
 WK3WGBS_Diff_CpGI <- annotateWithFeatureFlank(as(WK3WGBS_Diff_GR,"GRanges"), feature = CpGI_anot$CpGi, flank = CpGI_anot$shores, feature.name = "CpGi", flank.name = "shores")
 WK3WGBS_Diff_CpGI
-# Rows in target set: 18704536
-# 
+# summary of target set annotation with feature annotation:
+# Rows in target set: 9530413
+# ----------------------------
 #   percentage of target elements overlapping with features:
 #   CpGi shores  other 
-# 14.25  27.09  58.65 
+# 11.36  26.83  61.80 
 # 
 # percentage of feature elements overlapping with target:
 #   CpGi shores 
-# 95.06  95.97  
+# 86.33  92.40 
   
 plotTargetAnnotation(WK3WGBS_Diff_CpGI, main = "Unique to WGBS")
   
@@ -571,7 +511,7 @@ plotTargetAnnotation(WK3WGBS_Diff_CpGI, main = "Unique to WGBS")
   
   {
     ### Load the genome annotation data; i.e the coordinates of promoters, TSS, intron and exons
-    refseq_anot <- readTranscriptFeatures("/GCF_016920845.1_GAculeatus_UGA_version5_genomic.bed",remove.unusual=FALSE)
+    refseq_anot <- readTranscriptFeatures("/home/ekerns/GCF_016920845.1_GAculeatus_UGA_version5_genomic.bed",remove.unusual=FALSE)
     head(refseq_anot)
     seqlevels(refseq_anot)
     
@@ -591,58 +531,13 @@ plotTargetAnnotation(WK3WGBS_Diff_CpGI, main = "Unique to WGBS")
     
     # Drop unused seqlevels in each GRanges
     refseq_anot_filtered <- endoapply(refseq_anot_filtered, function(gr) {
-      keepSeqlevels(gr, unique(seqnames(gr)), pruning.mode = "coarse")
+      GenomeInfoDb::keepSeqlevels(gr, unique(seqnames(gr)), pruning.mode = "coarse")
     })
     seqlevels(refseq_anot_filtered)
     
     seqlevels(WK_002_merged_GR)
     seqlevels(WK2RRBS_Diff_GR)
     seqlevels(WK2WGBS_Diff_GR)
-    
-    # Make sure chromosome names match in both reference and data file 
-    
-    chr_mapping <- c(
-      "chrI" = "NC_053212.1",
-      "chrII" = "NC_053213.1", 
-      "chrIII" = "NC_053214.1",
-      "chrIV" = "NC_053215.1",
-      "chrV" = "NC_053216.1",
-      "chrVI" = "NC_053217.1",
-      "chrVII" = "NC_053218.1", 
-      "chrVIII" = "NC_053219.1",
-      "chrIX" = "NC_053220.1", 
-      "chrX" = "NC_053221.1",
-      "chrXI" = "NC_053222.1",
-      "chrXII" = "NC_053223.1",
-      "chrXIII" = "NC_053224.1",
-      "chrXIV" = "NC_053225.1",
-      "chrXV" = "NC_053226.1",
-      "chrXVI" = "NC_053227.1",
-      "chrXVII" = "NC_053228.1",
-      "chrXVIII" = "NC_053229.1",
-      "chrXIX" = "NC_053230.1",
-      "chrXX" = "NC_053231.1",
-      "chrXXI" = "NC_053232.1",
-      "chrY" = "NC_053233.1"
-    )
-    
-    
-    
-    WK_002_merged_GR <- renameSeqlevels(WK_002_merged_GR, chr_mapping)
-    WK2RRBS_Diff_GR <- renameSeqlevels(WK2RRBS_Diff_GR, chr_mapping)
-    WK2WGBS_Diff_GR <- renameSeqlevels(WK2WGBS_Diff_GR, chr_mapping)
-    
-    WK_003_merged_GR <- renameSeqlevels(WK_003_merged_GR, chr_mapping)
-    WK3RRBS_Diff_GR <- renameSeqlevels(WK3RRBS_Diff_GR, chr_mapping)
-    WK3WGBS_Diff_GR <- renameSeqlevels(WK3WGBS_Diff_GR, chr_mapping)
-    
-    seqlevels(WK_002_merged_GR)
-    seqlevels(WK2RRBS_Diff_GR)
-    seqlevels(WK2WGBS_Diff_GR)
-    
-    seqlevels(WK_003_merged_GR)
-    seqlevels(WK3RRBS_Diff_GR)
-    seqlevels(WK3WGBS_Diff_GR)
     
     seqlevels(WK_002_merged_GR, pruning.mode="coarse") <- seqlevels(refseq_anot_filtered)
     seqlevels(WK_002_merged_GR)
@@ -669,131 +564,139 @@ plotTargetAnnotation(WK3WGBS_Diff_CpGI, main = "Unique to WGBS")
   
 WK_002_merged.anot <- annotateWithGeneParts(target = as(WK_002_merged_GR,"GRanges"), feature = refseq_anot_filtered, strand = TRUE)
 WK_002_merged.anot
-# Rows in target set: 977974
-# 
+#Summary of target set annotation with genic parts
+# Rows in target set: 141563
+# -----------------------
 #   percentage of target features overlapping with annotation:
 #   promoter       exon     intron intergenic 
-# 41.38      42.05      39.65      17.48 
+# 62.02      49.87      36.82      12.04 
 # 
 # percentage of target features overlapping with annotation:
 #   (with promoter > exon > intron precedence):
 #   promoter       exon     intron intergenic 
-# 41.38      16.19      24.95      17.48 
+# 62.02      10.61      15.34      12.04 
 # 
 # percentage of annotation boundaries with feature overlap:
 #   promoter     exon   intron 
-# 58.87    11.39    13.42 
+# 35.39     2.91     4.05 
 # 
 # summary of distances to the nearest TSS:
 #   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-# 0     378    1921    8743    9167  281696 
+# 0     207     585    5148    3085  280727 
+
   
 WK2RRBS_Diff.anot <- annotateWithGeneParts(target = as(WK2RRBS_Diff_GR,"GRanges"), feature = refseq_anot_filtered, strand = TRUE)
 WK2RRBS_Diff.anot
-# Rows in target set: 1404911
-# 
+#Summary of target set annotation with genic parts
+# Rows in target set: 309932
+# -----------------------
 #   percentage of target features overlapping with annotation:
 #   promoter       exon     intron intergenic 
-# 36.17      41.54      39.14      18.56 
+# 51.57      47.18      36.24      15.14 
 # 
 # percentage of target features overlapping with annotation:
 #   (with promoter > exon > intron precedence):
 #   promoter       exon     intron intergenic 
-# 36.17      18.84      26.43      18.56 
+# 51.57      13.80      19.48      15.14 
 # 
 # percentage of annotation boundaries with feature overlap:
 #   promoter     exon   intron 
-# 61.65    13.33    14.95 
+# 43.78     4.95     6.44 
 # 
 # summary of distances to the nearest TSS:
 #   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-# 0     470    2747    9492   10541  281696 
+# 0     264     908    6876    6175  281702 
   
 WK2WGBS_Diff.anot <- annotateWithGeneParts(target = as(WK2WGBS_Diff_GR,"GRanges"), feature = refseq_anot_filtered, strand = TRUE)
 WK2WGBS_Diff.anot
-# Rows in target set: 18781221
-# 
+# Summary of target set annotation with genic parts
+# Rows in target set: 9741430
+# -----------------------
 #   percentage of target features overlapping with annotation:
 #   promoter       exon     intron intergenic 
-# 14.94      22.15      50.00      26.32 
+# 17.45      21.44      50.31      26.33 
 # 
 # percentage of target features overlapping with annotation:
 #   (with promoter > exon > intron precedence):
 #   promoter       exon     intron intergenic 
-# 14.94      15.94      42.80      26.32 
+# 17.45      14.34      41.88      26.33 
 # 
 # percentage of annotation boundaries with feature overlap:
 #   promoter     exon   intron 
-# 98.59    89.98    91.59 
+# 96.68    71.01    77.89 
 # 
 # summary of distances to the nearest TSS:
 #   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-# 0    2093    6254   14136   16707  282513 
+# 0    1783    5840   13898   16227  282513 
+
 
   
 WK_003_merged.anot <- annotateWithGeneParts(target = as(WK_003_merged_GR,"GRanges"), feature = refseq_anot_filtered, strand = TRUE)
 WK_003_merged.anot
-# Rows in target set: 735151
-# 
+# Summary of target set annotation with genic parts
+# Rows in target set: 97715
+# -----------------------
 #   percentage of target features overlapping with annotation:
 #   promoter       exon     intron intergenic 
-# 45.69      44.68      38.57      15.84 
+# 66.14      52.42      35.64      10.38 
 # 
 # percentage of target features overlapping with annotation:
 #   (with promoter > exon > intron precedence):
 #   promoter       exon     intron intergenic 
-# 45.69      15.62      22.85      15.84 
+# 66.14      10.01      13.47      10.38 
 # 
 # percentage of annotation boundaries with feature overlap:
 #   promoter     exon   intron 
-# 54.95     9.39    11.03 
+# 31.11     2.21     2.84 
 # 
 # summary of distances to the nearest TSS:
 #   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-# 0     322    1358    7632    7551  282116 
+# 0     183     512    4160    1997  270634 
   
 WK3RRBS_Diff.anot <- annotateWithGeneParts(target = as(WK3RRBS_Diff_GR,"GRanges"), feature = refseq_anot_filtered, strand = TRUE)
 WK3RRBS_Diff.anot
-# Rows in target set: 1098558
-# 
+# Summary of target set annotation with genic parts
+# Rows in target set: 243841
+# -----------------------
 #   percentage of target features overlapping with annotation:
 #   promoter       exon     intron intergenic 
-# 40.97      44.88      37.63      16.61 
+# 58.27      51.97      33.78      12.59 
 # 
 # percentage of target features overlapping with annotation:
 #   (with promoter > exon > intron precedence):
 #   promoter       exon     intron intergenic 
-# 40.97      18.46      23.96      16.61 
+# 58.27      13.01      16.13      12.59 
 # 
 # percentage of annotation boundaries with feature overlap:
 #   promoter     exon   intron 
-# 57.45    11.24    12.46 
+# 40.57     4.00     5.03 
 # 
 # summary of distances to the nearest TSS:
 #   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-# 0     381    1955    8331    8866  282116
+# 0     226     669    5423    3986  281702 
 
   
 WK3WGBS_Diff.anot <- annotateWithGeneParts(target = as(WK3WGBS_Diff_GR,"GRanges"), feature = refseq_anot_filtered, strand = TRUE)
 WK3WGBS_Diff.anot
-# Rows in target set: 18350129
-# 
+# Summary of target set annotation with genic parts
+# Rows in target set: 9362016
+# -----------------------
 #   percentage of target features overlapping with annotation:
 #   promoter       exon     intron intergenic 
-# 14.74      22.00      50.30      26.16 
+# 16.81      21.06      50.63      26.42 
 # 
 # percentage of target features overlapping with annotation:
 #   (with promoter > exon > intron precedence):
 #   promoter       exon     intron intergenic 
-# 14.74      15.94      43.16      26.16 
+# 16.81      14.34      42.42      26.42 
 # 
 # percentage of annotation boundaries with feature overlap:
 #   promoter     exon   intron 
-# 96.84    89.13    90.48 
+# 95.45    69.82    77.50 
 # 
 # summary of distances to the nearest TSS:
 #   Min. 1st Qu.  Median    Mean 3rd Qu.    Max. 
-# 0    2120    6279   14137   16750  282513 
+# 0    1870    5959   13954   16384  282513 
   
 # Extract distance to closest TSS merged sites
 dist_tss_WK2 <- getAssociationWithTSS(WK_002_merged.anot)
@@ -862,41 +765,51 @@ head(all_dist_tss)
 # Visualize annotations ---------------------------------------------------
 
 
-Annots <- read_xlsx("/WGBSRRBSAnnotations.xlsx")
-
-####### Figure 6
+Annots <- read_xlsx("/home/ekerns/MethylMethods/WGBSRRBSAnnotations.xlsx")
+Annots <- Annots[c(1:12),]
 
 Annots_long <- Annots %>% 
+  mutate(across(!c(Population, FishID, Sequencing), as.numeric)) %>%
   pivot_longer(cols = !c(Population, FishID, Sequencing), names_to= 'GenomicFeature', values_to= 'Percent')
+head(Annots_long)
 
-Annots_long$GenomicFeature
+table(Annots_long$GenomicFeature)
+# CpGI             CpGShores           ExonCovered       FirstQuartToTSS 
+# 12                    12                    12                    12 
+# IntronCovered              MaxToTSS             MeanToTSS           MedianToTSS 
+# 12                    12                    12                    12 
+# MinToTSS               NonCpGI               NumCpGs        NumCpGsForCpgI 
+# 12                    12                    12                    12 
+# PercCpGICovered       PercExonOverlap PercIntergenicOverlap     PercIntronOverlap 
+# 12                    12                    12                    12 
+# PercPromoterOverlap     PercShoresCovered       PromoterCovered       ThirdQuartToTSS 
+# 12                    12                    12                    12 
 
 Annots_CpG <- Annots_long[Annots_long$GenomicFeature == 'CpGI' |
                           Annots_long$GenomicFeature == 'CpGShores' |
                           Annots_long$GenomicFeature == 'NonCpGI',]
 
 Annots_CpG_avg <- Annots_CpG %>%
-  group_by(Population, Sequencing, GenomicFeature) %>%
-  summarise(Percent = mean(Percent), .groups = 'drop')
+  dplyr::group_by(Population, Sequencing, GenomicFeature) %>%
+  dplyr::summarise(Percent = mean(Percent), .groups = 'drop')
 avg <- Annots_CpG_avg %>%
   group_by(Sequencing, GenomicFeature) %>%
-  summarise(
+  dplyr::summarise(
     avg_percent = mean(Percent),
     sd_percent = sd(Percent),
     .groups = "drop"
   )
 avg
 # Sequencing GenomicFeature avg_percent sd_percent
-# <chr>      <chr>                <dbl>      <dbl>
-# 1 Both       CpGI                  45.0     0.849 
-# 2 Both       CpGShores             20.7     0.117 
-# 3 Both       NonCpGI               34.3     0.732 
-# 4 RRBS       CpGI                  48.8     0.371 
-# 5 RRBS       CpGShores             19.9     0.0389
-# 6 RRBS       NonCpGI               31.2     0.329 
-# 7 WGBS       CpGI                  14.2     0.202 
-# 8 WGBS       CpGShores             27.0     0.0212
-# 9 WGBS       NonCpGI               58.8     0.184 
+# Both       CpGI                  49.2     1.90  
+# Both       CpGShores             19.0     0.400 
+# Both       NonCpGI               31.9     1.50  
+# RRBS       CpGI                  53.0     1.68  
+# RRBS       CpGShores             18.3     0.311 
+# RRBS       NonCpGI               28.8     1.37  
+# WGBS       CpGI                  11.4     0.283 
+# WGBS       CpGShores             26.7     0.0636
+# WGBS       NonCpGI               62.0     0.354 
 
 fill_colors <- c("CpGI" = "skyblue", "CpGShores"= "darkblue", "NonCpGI"= "darkgrey")
 
@@ -915,12 +828,11 @@ CpGIPlot <- ggplot(data = Annots_CpG_avg, aes(fill = GenomicFeature, y = Percent
   labs(tag = "A")
 CpGIPlot
 
-Annots_CpG$GenomicFeature
 
 NumCpGs <- Annots_long[Annots_long$GenomicFeature == 'NumCpGsForCpgI', ]
 
 NumCpGsPlot<- ggplot(data = NumCpGs, aes(shape = Population, y=Percent, x=Sequencing)) + 
-  geom_point(size = 3, position = position_jitter(width = 0.2, height = 0)) +
+  geom_point(size = 2, alpha = .7, position = position_jitter(width = 0.2, height = 0)) +
   scale_x_discrete(labels=c("Both" = "Both", "RRBS" = "RRBS Only", "WGBS" = "WGBS Only"))+
   ylab("Number of CpG Sites")+
   xlab("Sequencing Method")+
@@ -934,26 +846,24 @@ Annots_CpG_PercCov <- Annots_long[Annots_long$GenomicFeature == 'PercCpGICovered
                             Annots_long$GenomicFeature == 'PercShoresCovered',]
 
 PercCpGIsPlot<- ggplot(data = Annots_CpG_PercCov, aes(color = GenomicFeature, shape = Population, y=Percent, x=Sequencing)) + 
-  geom_point(size = 3, position = position_jitter(width = 0.2, height = 0)) +
+  geom_point(size = 2, alpha = .7, position = position_jitter(width = 0.2, height = 0)) +
   scale_x_discrete(labels=c("Both" = "Both", "RRBS" = "RRBS Only", "WGBS" = "WGBS Only"))+
   ylab("Percent Covered")+
   xlab("Sequencing Method")+
+  labs(tag = "B")+
   scale_color_manual(name = "Genomic Feature", 
                        labels = c("CpG Islands", 
                                   "CpG Shores"),
                        values = c("skyblue", "darkblue"))+
-  annotate("text", x = -Inf, y = Inf, label = "C", hjust = -.5, vjust = 1, size = 5, fontface = "bold")+
   ylim(0,100)+
   theme_classic()+
-  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+  theme(axis.text.x = element_text(angle = 45, hjust = 1), plot.tag = element_text(size = 16, face = "bold"),
+        plot.tag.position = c(0, 1))
 PercCpGIsPlot
 
 
 CpGIPlot + NumCpGsPlot + PercCpGIsPlot
 
-
-
-Annots_long$GenomicFeature
 
 Annots_Genes <- Annots_long[Annots_long$GenomicFeature == 'PercPromoterOverlap' |
                             Annots_long$GenomicFeature == 'PercExonOverlap' |
@@ -961,33 +871,32 @@ Annots_Genes <- Annots_long[Annots_long$GenomicFeature == 'PercPromoterOverlap' 
                             Annots_long$GenomicFeature == 'PercIntergenicOverlap',]
 
 Annots_Genes_avg <- Annots_Genes %>%
-  group_by(Population, Sequencing, GenomicFeature) %>%
-  summarise(Percent = mean(Percent), .groups = 'drop')
+  dplyr::group_by(Population, Sequencing, GenomicFeature) %>%
+  dplyr::summarise(Percent = mean(Percent), .groups = 'drop')
 Annots_Genes_avg
 avg2 <- Annots_Genes_avg %>%
-  group_by(Sequencing, GenomicFeature) %>%
-  summarise(
+  dplyr::group_by(Sequencing, GenomicFeature) %>%
+  dplyr::summarise(
     avg_percent = mean(Percent),
     sd_percent = sd(Percent),
     .groups = "drop"
   )
 avg2
 # Sequencing GenomicFeature        avg_percent sd_percent
-# <chr>      <fct>                       <dbl>      <dbl>
-# 1 Both       PercPromoterOverlap          42.0     2.12  
-# 2 Both       PercExonOverlap              16.7     1.17  
-# 3 Both       PercIntronOverlap            24.4     0.778 
-# 4 Both       PercIntergenicOverlap        16.8     0.180 
-# 5 RRBS       PercPromoterOverlap          36.8     2.49  
-# 6 RRBS       PercExonOverlap              19.9     1.73  
-# 7 RRBS       PercIntronOverlap            25.7     0.668 
-# 8 RRBS       PercIntergenicOverlap        17.6     0.0884
-# 9 WGBS       PercPromoterOverlap          14.9     0.117 
-# 10 WGBS       PercExonOverlap              15.9     0.0955
-# 11 WGBS       PercIntronOverlap            43       0.0283
-# 12 WGBS       PercIntergenicOverlap        26.2     0.0530
+# Both       PercExonOverlap              10.8     0.732 
+# Both       PercIntergenicOverlap        11.8     0.894 
+# Both       PercIntronOverlap            15.5     1.48  
+# Both       PercPromoterOverlap          61.9     3.11  
+# RRBS       PercExonOverlap              14.4     1.45  
+# RRBS       PercIntergenicOverlap        14.6     0.969 
+# RRBS       PercIntronOverlap            19.0     1.67  
+# RRBS       PercPromoterOverlap          52.0     4.09  
+# WGBS       PercExonOverlap              14.2     0.177 
+# WGBS       PercIntergenicOverlap        26.4     0.0106
+# WGBS       PercIntronOverlap            42.1     0.0106
+# WGBS       PercPromoterOverlap          17.3     0.180 
 
-fill_colors <- c("PercPromoterOverlap" = "purple", "PercExonOverlap"= "skyblue", "PercIntronOverlap"= "darkblue", "PercIntergenicOverlap" = "darkgrey")
+fill_colors <- c("PercPromoterOverlap" = "skyblue", "PercExonOverlap"= "darkblue", "PercIntronOverlap"= "purple", "PercIntergenicOverlap" = "darkgrey")
 
 Annots_Genes_avg$GenomicFeature <- factor(Annots_Genes_avg$GenomicFeature, levels = c("PercPromoterOverlap", "PercExonOverlap", "PercIntronOverlap", "PercIntergenicOverlap"))
 
@@ -1008,14 +917,14 @@ GenePlot <- ggplot(data = Annots_Genes_avg, aes(fill = GenomicFeature, y = Perce
   theme(axis.text.x = element_text(angle = 45, hjust = 1),
         plot.tag = element_text(size = 16, face = "bold"),
         plot.tag.position = c(0, 1)) +
-  labs(tag = "D")
+  labs(tag = "C")
 GenePlot
 
 
 Genes_NumCpGs <- Annots_long[Annots_long$GenomicFeature == 'NumCpGs', ]
 
 NumCsGenePlot<- ggplot(data = Genes_NumCpGs, aes(shape = Population, y=Percent, x=Sequencing)) + 
-  geom_point(size = 3, position = position_jitter(width = 0.2, height = 0)) +
+  geom_point(size = 2, alpha = .7, position = position_jitter(width = 0.2, height = 0)) +
   scale_x_discrete(labels=c("Both" = "Both", "RRBS" = "RRBS Only", "WGBS" = "WGBS Only"))+
   ylab("Number of CpG Sites")+
   xlab("Sequencing Method")+
@@ -1028,26 +937,30 @@ Annots_Genes_PercCov <- Annots_long[Annots_long$GenomicFeature == 'PromoterCover
                                     Annots_long$GenomicFeature == 'ExonCovered' |
                                     Annots_long$GenomicFeature == 'IntronCovered',]
 
+Annots_Genes_PercCov$GenomicFeature <- factor(Annots_Genes_PercCov$GenomicFeature, levels = c("PromoterCovered", "ExonCovered", "IntronCovered"))
+
 PercGenesPlot<- ggplot(data = Annots_Genes_PercCov, aes(color = GenomicFeature, shape = Population, y=Percent, x=Sequencing)) + 
-  geom_point(size = 3, position = position_jitter(width = 0.2, height = 0)) +
+  geom_point(size = 2, position = position_jitter(width = 0.2, height = 0), alpha = .7) +
   scale_x_discrete(labels=c("Both" = "Both", "RRBS" = "RRBS Only", "WGBS" = "WGBS Only"))+
   ylab("Percent Covered")+
   xlab("Sequencing Method")+
-  scale_color_manual(name = "Genomic Feature", 
-                     labels = c("Exons", 
-                                "Introns",
-                                "Promoters"),
-                     values = c("skyblue", "darkblue", "purple"))+
-  annotate("text", x = -Inf, y = Inf, label = "F", hjust = -.5, vjust = 1, size = 5, fontface = "bold")+
+  scale_color_manual(name = "Genomic Feature",
+  labels = c("Promoters",
+             "Exons",
+             "Introns"),
+  values = c("skyblue", "darkblue", "purple"))+
+  labs(tag = "D")+
   ylim(0,100)+
   theme_classic() +
-  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+  theme(axis.text.x = element_text(angle = 45, hjust = 1), plot.tag = element_text(size = 16, face = "bold"),
+        plot.tag.position = c(0, 1))
 PercGenesPlot
 
 
 GenePlot + NumCsGenePlot + PercGenesPlot
 
-(CpGIPlot + NumCpGsPlot + PercCpGIsPlot) / (GenePlot + NumCsGenePlot + PercGenesPlot)
+(CpGIPlot + PercCpGIsPlot) / (GenePlot + PercGenesPlot)
 
 (CpGIPlot + GenePlot) / (NumCpGsPlot + NumCsGenePlot) / (PercCpGIsPlot + PercGenesPlot)
+
 
