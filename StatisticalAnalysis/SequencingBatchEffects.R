@@ -5,10 +5,10 @@
 
 
 
-setwd("/MethylDackel/Stickle")
+setwd("/home/ekerns/MethylMethods/MethylDackel/Stickle")
 
 file.list.10 <- list(
-  "CG_22_GOS_001_CpG.methylKit", "CG_22_GOS_002_CpG.methylKit", "CG_GOS_35_04_CpG.methylKit", "CG_GOS_2210_01_CpG.methylKit", "FD_GOS_27_CpG.methylKit", "FD_GOS_28_CpG.methylKit", "FD_GOS_33_CpG.methylKit", "CG_22_ROB_001_CpG.methylKit", "CG_22_ROB_002_CpG.methylKit", "CG_ROB_003_001_CpG.methylKit", "CG_ROB_31_01_001_CpG.methylKit", "FD_ROB_98_001_CpG.methylKit", "FD_ROB_102_001_CpG.methylKit", "FD_ROB_106_001_CpG.methylKit", "CG_22_SAY_001_CpG.methylKit", "CG_22_SAY_002_CpG.methylKit", "CG_SAY_4_01_001_CpG.methylKit", "CG_SAY_2343_003_001_CpG.methylKit", "CG_22_WK_001_CpG.methylKit", "CG_22_WK_002_CpG.methylKit", "CG_22_WK_003_CpG.methylKit", "CG_22_WK_004_CpG.methylKit", "FD_22_WK_002_CpG.methylKit", "FD_22_WK_005_CpG.methylKit", "FD_22_WK_011_CpG.methylKit", "FD_22_WK_012_CpG.methylKit", "CG_22_WT_001_CpG.methylKit", "CG_22_WT_002_CpG.methylKit", "CG_22_WT_003_CpG.methylKit", "CG_22_WT_004_CpG.methylKit", "FD_22_WT_004_CpG.methylKit", "FD_22_WT_007_CpG.methylKit", "FD_22_WT_016_CpG.methylKit", "FD_22_WT_017_CpG.methylKit"
+  "CG_22_GOS_001_CpG.methylKit", "CG_22_GOS_002_CpG.methylKit", "CG_GOS_35_04_CpG.methylKit", "CG_GOS_2210_01_CpG.methylKit", "FD_GOS_27_CpG.methylKit", "FD_GOS_28_CpG.methylKit", "FD_GOS_33_CpG.methylKit", "CG_22_ROB_001_CpG.methylKit", "CG_22_ROB_002_CpG.methylKit", "CG_ROB_003_CpG.methylKit", "CG_ROB_31_01_CpG.methylKit", "FD_ROB_98_CpG.methylKit", "FD_ROB_102_CpG.methylKit", "FD_ROB_106_CpG.methylKit", "CG_22_SAY_001_CpG.methylKit", "CG_22_SAY_002_CpG.methylKit", "CG_SAY_4_01_CpG.methylKit", "CG_SAY_2343_003_CpG.methylKit", "CG_22_WK_001_CpG.methylKit", "CG_22_WK_002_CpG.methylKit", "CG_22_WK_003_CpG.methylKit", "CG_22_WK_004_CpG.methylKit", "FD_22_WK_002_CpG.methylKit", "FD_22_WK_005_CpG.methylKit", "FD_22_WK_011_CpG.methylKit", "FD_22_WK_012_CpG.methylKit", "CG_22_WT_001_CpG.methylKit", "CG_22_WT_002_CpG.methylKit", "CG_22_WT_003_CpG.methylKit", "CG_22_WT_004_CpG.methylKit", "FD_22_WT_004_CpG.methylKit", "FD_22_WT_007_CpG.methylKit", "FD_22_WT_016_CpG.methylKit", "FD_22_WT_017_CpG.methylKit"
 )
 
 myobj.10=methRead(file.list.10,
@@ -17,7 +17,7 @@ myobj.10=methRead(file.list.10,
                   assembly="StickleGeneAnnotations",
                   treatment=c(1,1,2,2,2,2,2,1,1,2,2,2,2,2,1,1,2,2,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1),
                   context="CpG",
-                  mincov = 5
+                  mincov =8
 )
 
 
@@ -25,7 +25,7 @@ myobj.10=methRead(file.list.10,
 
 
 
-filtered.myobjDepth10=filterByCoverage(myobj.10,lo.count=5,lo.perc=NULL,
+filtered.myobjDepth10=filterByCoverage(myobj.10,lo.count=8,lo.perc=NULL,
                                        hi.count=NULL,hi.perc=99.9)
 
 normalized_myobjDepth10=normalizeCoverage(filtered.myobjDepth10, method="median")
@@ -33,7 +33,7 @@ normalized_myobjDepth10=normalizeCoverage(filtered.myobjDepth10, method="median"
 meth.10=methylKit::unite(normalized_myobjDepth10, min.per.group = 2L, destrand=TRUE)
 
 pm=percMethylation(meth.10)
-nrow(pm) # 1124550
+nrow(pm) # 462006
 
 clusterSamples(meth.10, dist="correlation", method="ward.D", plot=TRUE)
 
@@ -49,7 +49,7 @@ PCASamples(meth.10, screeplot=FALSE, comp = c(2,3))
 
 
 
-setwd("/MethylMethods")
+setwd("/home/ekerns/MethylMethods")
 
 dat <- read_excel("QCStats_1.xlsx", sheet = "BamtoolsStats")
 {
@@ -59,7 +59,7 @@ dat <- read_excel("QCStats_1.xlsx", sheet = "BamtoolsStats")
   
   dat$PercMappedErr <- dat$PercentMapped - dat$PercentFailedQC
   
-  dat$AlignmentMethod <- factor(dat$AlignmentMethod, levels = c("Bismark","BismarkLocal","BisulfiteBolt", "Biscuit", "BWA meth"))
+  dat$AlignmentMethod <- factor(dat$AlignmentMethod, levels = c("Bismark","BismarkLocal","BisulfiteBolt", "Biscuit", "BWA meth", "HISAT_3N"))
 
 
 Bismark <- dat %>% 
@@ -76,6 +76,9 @@ Biscuit <- dat %>%
 
 BSBolt <- dat %>% 
   filter(AlignmentMethod == "BisulfiteBolt" & Organism == "Stickleback")
+
+HISAT <- dat %>% 
+  filter(AlignmentMethod == "HISAT_3N" & Organism == "Stickleback")
 }
 
 ## Bismark -----------------------------------------------------------------
@@ -122,7 +125,7 @@ wilcox.test(PercentMapped ~ Batch, data = BismarkL)
 # Wilcoxon rank sum test with continuity correction
 # 
 # data:  PercentMapped by Batch
-# W = 193, p-value = 0.006319
+# W =  209, p-value = 0.005828
 # alternative hypothesis: true location shift is not equal to 0
 # 
 # Warning message:
@@ -202,7 +205,7 @@ Biscuit$Batch <- as.factor(Biscuit$Batch)
 bisc <- ggplot(Biscuit) +
   geom_boxplot(aes(x = Batch, y = PercentMapped, fill = Batch)) +
   labs(title = "Biscuit", x = "Sequencing Batch", y = "Mapping Efficiency") +
-  stat_pvalue_manual(BWAMeth.wilcox.test, label = "p", y.position = 1.0, step.increase = 0.001) +
+  stat_pvalue_manual(Biscuit.wilcox.test, label = "p", y.position = 1.0, step.increase = 0.001) +
   theme_cowplot() +
   theme(legend.position = "none")
 bisc
@@ -228,9 +231,36 @@ BSBolt$Batch <- as.factor(BSBolt$Batch)
 bolt <- ggplot(BSBolt) +
   geom_boxplot(aes(x = Batch, y = PercentMapped, fill = Batch)) +
   labs(title = "BiSulfite Bolt", x = "Sequencing Batch", y = "Mapping Efficiency") +
-  stat_pvalue_manual(BWAMeth.wilcox.test, label = "p", y.position = 1.0, step.increase = 0.001) +
+  stat_pvalue_manual(BSBolt.wilcox.test, label = "p", y.position = 1.0, step.increase = 0.001) +
   theme_cowplot() +
   theme(legend.position = "none")
 bolt
 
-Bism + BismL + bwam + bisc + bolt
+
+## HISAT ---------------------------------------------------------------
+
+
+# Wilcoxon rank sum exact test
+wilcox.test(PercentMapped~Batch, data = HISAT) 
+# data:  PercentMapped by Batch
+# W = 120, p-value = 0.6829
+# alternative hypothesis: true location shift is not equal to 0
+
+HISAT.wilcox.test <- compare_means(
+  PercentMapped ~ Batch,
+  data = HISAT,
+  method = "wilcox.test"
+)
+
+HISAT$Batch <- as.factor(HISAT$Batch)
+
+HISATPlot <- ggplot(HISAT) +
+  geom_boxplot(aes(x = Batch, y = PercentMapped, fill = Batch)) +
+  labs(title = "HISAT_3N", x = "Sequencing Batch", y = "Mapping Efficiency") +
+  stat_pvalue_manual(HISAT.wilcox.test, label = "p", y.position = 1.0, step.increase = 0.001) +
+  theme_cowplot() +
+  theme(legend.position = "none")
+HISATPlot
+
+Bism + BismL + bwam + bisc + bolt + HISATPlot
+
