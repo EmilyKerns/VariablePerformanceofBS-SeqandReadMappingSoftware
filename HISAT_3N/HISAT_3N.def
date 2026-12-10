@@ -1,0 +1,7 @@
+
+Bootstrap: docker
+From: continuumio/miniconda3:latest
+
+%post
+        conda install bioconda::hisat-3n
+        conda install bioconda::samtools
