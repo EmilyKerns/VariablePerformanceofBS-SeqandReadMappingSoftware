@@ -1,0 +1,20 @@
+# Condor submit file
+
+# container with conda environment
+container_image = osdf:///chtc/staging/k/kerns3/software/HISAT_3N.sif
+
+# Executable and arguments
+executable = HISAT_Index.sh
+
+# List files that need to be transferred to the job
+transfer_input_files = GCA_050494535.1_ASM5049453v1_genomic.fna
+
+# Track job info. Want a log file for all jobs together, while you want an output and error log for each job submitted. Easily tracks the whole job with condo
+log = /home/kerns3/logs/HISAT_Index.log
+output = /home/kerns3/logs/HISAT_Index.out
+error = /home/kerns3/logs/HISAT_Index.err
+
+# Resources requests
+request_cpus = 2
+request_memory = 50GB
+request_disk = 100GB
